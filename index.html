@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f7f7f0">
   <title>ACEat — пространство подготовки к SAT</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="exam.css?v=compact-2">
+  <link rel="stylesheet" href="exam.css?v=steady-3">
   <link rel="stylesheet" href="library.css?v=1">
   <link rel="stylesheet" href="account.css?v=chart-1">
   <link rel="stylesheet" href="chat-history.css?v=1">
@@ -16,7 +16,7 @@
   <script src="app.js?v=account-1" defer></script>
   <script src="account.js?v=chart-1" defer></script>
   <script src="library.js?v=account-1" defer></script>
-  <script src="exam.js?v=compact-2" defer></script>
+  <script src="exam.js?v=steady-3" defer></script>
   <script src="progress-chart.js?v=1" defer></script>
   <script src="exam-history.js?v=chart-1" defer></script>
   <script src="chat-store.js?v=1" defer></script>
@@ -113,8 +113,10 @@
             <div class="exam-paper-panel"><div class="exam-paper-toolbar"><strong id="exam-page-number"></strong><a id="exam-original" target="_blank" rel="noopener noreferrer">Оригинал PDF ↗</a></div><p id="exam-paper-status" class="editor-help" role="status"></p><div id="exam-paper-view" class="exam-canvas-wrap"></div></div>
             <aside class="exam-answer-panel" aria-label="Ответы на вопросы">
               <p id="exam-module-title" class="tiny-label"></p><h2 id="exam-question-title"></h2>
+              <div class="exam-response">
               <fieldset id="exam-choices" class="exam-choices"><legend>Выбери ответ</legend></fieldset>
               <div id="exam-numeric-wrap" hidden><label for="exam-numeric">Числовой ответ</label><input id="exam-numeric" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="exam-input-help"><p id="exam-input-help" class="editor-help"></p></div>
+              </div>
               <button id="exam-clear-answer" type="button" class="exam-clear">Очистить ответ</button>
               <p id="exam-feedback" class="exam-feedback" role="status" hidden></p>
               <label class="exam-flag"><input id="exam-flag" type="checkbox"> Отметить для повторения</label>

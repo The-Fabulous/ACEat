@@ -46,3 +46,21 @@
 .exam-dock .button{height:42px;min-height:0;padding:0 6px;justify-content:center;font-size:12px;white-space:nowrap}
 @media(min-width:761px){.exam-dock{left:calc(50% + 105px)}}
 @media(max-width:680px){#exam-module{width:100%}.exam-toolbar .text-button{margin-left:auto}}
+
+#exam-body{overflow-anchor:none}
+.exam-layout{align-items:stretch;scroll-margin-top:10px}
+.exam-paper-panel{display:flex;flex-direction:column;position:relative}
+.exam-paper-panel .exam-canvas-wrap{flex:1 1 0;height:0;overflow-y:auto;scrollbar-gutter:stable both-edges}
+#exam-paper-status{position:absolute;top:48px;left:0;right:0;background:white}
+.exam-response{height:clamp(246px,32svh,330px);overflow:auto;scrollbar-gutter:stable;padding:2px 3px}
+.exam-response .exam-option{min-height:47px}
+.exam-response #exam-numeric-wrap{padding:12px;border-radius:10px;background:#f6f8f1}
+.exam-question-grid{grid-template-columns:repeat(11,minmax(0,1fr))}
+.exam-answer-panel #exam-save-status{min-height:18px}
+@media(max-width:1050px){
+  .exam-paper-panel{height:clamp(210px,34svh,390px)}
+}
+@media(max-width:500px){
+  .exam-question-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .exam-response{height:250px}
+}

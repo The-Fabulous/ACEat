@@ -89,7 +89,10 @@
     renderTask?.cancel(); renderTask = null;
     const view = get('exam-paper-view');
     view.replaceChildren();
-    get('exam-paper-status').textContent = 'Загружаем задание…';
+    get('exam-paper-status').textContent = '';
+    const pending = setTimeout(() => {
+      if (token === renderGeneration) get('exam-paper-status').textContent = 'Загружаем задание…';
+    }, 250);
     get('exam-page-number').textContent = 'Задание ' + (state.index + 1) + ' из ' + list.length;
     const labels = [...get('exam-choices').querySelectorAll('label')];
     try {
@@ -144,6 +147,8 @@
         if (pdfTask) pdfTask.destroy().catch(() => {});
         pdfTask = null;
       }
+    } finally {
+      clearTimeout(pending);
     }
   }
   function storageKey() { return attemptStorageKey; }
@@ -228,7 +233,10 @@
   function selectQuestion(index) {
     if (!exam || index < 0 || index >= list.length) return;
     state.index = index; save(); renderQuestion();
-    document.querySelector('.exam-toolbar').scrollIntoView({ block: 'start', behavior: 'instant' });
+    get('exam-paper-view').scrollTop = 0;
+    document.querySelector('.exam-response').scrollTop = 0;
+    const layout = document.querySelector('.exam-layout');
+    if (layout.getBoundingClientRect().top < -60) layout.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   const rangeText = range => range[0] === range[1] ? String(range[0]) : `${range[0]}–${range[1]}`;
   function renderResult() {
