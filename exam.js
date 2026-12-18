@@ -161,7 +161,10 @@
   function renderNavigation() {
     const question = list[state.index];
     const module = exam.modules[question.moduleIndex];
-    get('exam-module').value = String(question.moduleIndex);
+    Array.from(get('exam-module').children).forEach((button, index) => {
+      button.setAttribute('aria-pressed', String(index === question.moduleIndex));
+    });
+    get('exam-position').textContent = `${question.number} / ${module.questions.length}`;
     const nav = get('exam-question-grid'); nav.replaceChildren();
     module.questions.forEach(q => {
       const index = list.findIndex(item => item.id === `${module.id}:${q.number}`);
@@ -225,7 +228,7 @@
   function selectQuestion(index) {
     if (!exam || index < 0 || index >= list.length) return;
     state.index = index; save(); renderQuestion();
-    get('exam-body').scrollIntoView({ block: 'start', behavior: 'instant' });
+    document.querySelector('.exam-toolbar').scrollIntoView({ block: 'start', behavior: 'instant' });
   }
   const rangeText = range => range[0] === range[1] ? String(range[0]) : `${range[0]}–${range[1]}`;
   function renderResult() {
@@ -253,7 +256,7 @@
   }
   get('exam-confirm-cancel').addEventListener('click', () => { confirmation = null; get('exam-confirm').close(); });
   get('exam-confirm-ok').addEventListener('click', () => { const action = confirmation; confirmation = null; get('exam-confirm').close(); action?.(); });
-  get('exam-module').addEventListener('change', event => selectQuestion(list.findIndex(q => q.moduleIndex === Number(event.target.value))));
+
   get('exam-numeric').addEventListener('input', event => recordAnswer(event.target.value));
   get('exam-flag').addEventListener('change', event => {
     const id = list[state.index].id; state.flags = state.flags.filter(item => item !== id);
@@ -294,7 +297,15 @@
       state = restore(exam, saved);
       get('exam-title').textContent = exam.title; document.title = `ACEat — ${exam.title}`;
       get('exam-module').replaceChildren();
-      exam.modules.forEach((module, index) => { const option = addText(get('exam-module'), 'option', module.title); option.value = String(index); });
+      exam.modules.forEach((module, index) => {
+        const button = addText(get('exam-module'), 'button', module.title.replace('Reading & Writing', 'R&W').replace(' · Модуль', ''));
+        button.type = 'button';
+        button.title = module.title;
+        button.setAttribute('aria-label', module.title);
+        button.addEventListener('click', () => {
+          if (list[state.index].moduleIndex !== index) selectQuestion(list.findIndex(q => q.moduleIndex === index));
+        });
+      });
       get('exam-original').href = sourceUrl(exam.paper_url);
       get('exam-state').hidden = true; get('exam-body').hidden = false;
       save(); renderResult(); renderQuestion();

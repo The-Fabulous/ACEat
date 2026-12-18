@@ -23,3 +23,26 @@
 #exam-body{scroll-margin-top:12px}
 #exam-next:not(:disabled){background:var(--ink);color:white}
 @media(max-width:1050px){.exam-layout{grid-template-columns:1fr;max-width:650px;margin:auto}.exam-answer-panel{padding:14px}.exam-paper-panel .exam-canvas-wrap{padding:6px}.exam-option{padding:6px}.exam-question-actions{gap:8px}}
+#page-exam .module-heading{padding:14px 0}
+#page-exam .module-heading h1{font-size:clamp(23px,3vw,34px);margin:0}
+#page-exam .module-heading :is(.eyebrow,.page-description),#exam-module-title{display:none}
+.exam-toolbar{padding:9px 0;gap:10px;scroll-margin-top:6px}
+#exam-module{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:min(100%,370px)}
+#exam-module button{border:1px solid var(--line);border-radius:9px;background:white;padding:10px 2px;font-size:12px;white-space:nowrap;color:var(--ink)}
+#exam-module button:hover{border-color:#81944d}
+#exam-module button[aria-pressed=true]{background:#d6ed70;border-color:#bcd658;font-weight:700}
+.exam-progress-bar{height:4px;margin-bottom:10px}
+.exam-layout{gap:12px}
+.exam-paper-toolbar{padding:9px 12px}
+.exam-answer-panel{padding:13px}
+.exam-answer-panel h2{margin:0 0 8px;font-size:18px}
+.exam-choices{gap:5px}
+.exam-option{padding:4px 7px;min-height:40px}
+.exam-flag{margin:4px 0 12px}
+.exam-question-grid{margin:8px 0;grid-template-columns:repeat(auto-fit,minmax(34px,1fr))}
+#exam-body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#exam-body :is(button,input){scroll-margin-bottom:90px}
+.exam-dock{position:fixed;z-index:20;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(360px,94vw);margin:0;display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;text-align:center;font-size:12px;font-variant-numeric:tabular-nums;padding:7px;background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 24px #23312226}
+.exam-dock .button{height:42px;min-height:0;padding:0 6px;justify-content:center;font-size:12px;white-space:nowrap}
+@media(min-width:761px){.exam-dock{left:calc(50% + 105px)}}
+@media(max-width:680px){#exam-module{width:100%}.exam-toolbar .text-button{margin-left:auto}}

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f7f7f0">
   <title>ACEat — пространство подготовки к SAT</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="exam.css?v=single-1">
+  <link rel="stylesheet" href="exam.css?v=compact-2">
   <link rel="stylesheet" href="library.css?v=1">
   <link rel="stylesheet" href="account.css?v=chart-1">
   <link rel="stylesheet" href="chat-history.css?v=1">
@@ -16,7 +16,7 @@
   <script src="app.js?v=account-1" defer></script>
   <script src="account.js?v=chart-1" defer></script>
   <script src="library.js?v=account-1" defer></script>
-  <script src="exam.js?v=single-1" defer></script>
+  <script src="exam.js?v=compact-2" defer></script>
   <script src="progress-chart.js?v=1" defer></script>
   <script src="exam-history.js?v=chart-1" defer></script>
   <script src="chat-store.js?v=1" defer></script>
@@ -107,7 +107,7 @@
         <p id="exam-state" role="status">Загружаем вариант…</p>
         <div id="exam-body" hidden>
           <section id="exam-result" class="exam-result" aria-label="Результат попытки" aria-live="polite" hidden></section>
-          <div class="exam-toolbar"><label for="exam-module" class="sr-only">Раздел и модуль</label><select id="exam-module"></select><span id="exam-progress" role="status"></span><button id="exam-restart" type="button" class="text-button">Начать заново</button></div>
+          <div class="exam-toolbar"><nav id="exam-module" aria-label="Раздел и модуль"></nav><span id="exam-progress" role="status"></span><button id="exam-restart" type="button" class="text-button">Начать заново</button></div>
           <progress id="exam-progress-bar" class="exam-progress-bar" value="0" max="120" aria-label="Количество записанных ответов"></progress>
           <div class="exam-layout">
             <div class="exam-paper-panel"><div class="exam-paper-toolbar"><strong id="exam-page-number"></strong><a id="exam-original" target="_blank" rel="noopener noreferrer">Оригинал PDF ↗</a></div><p id="exam-paper-status" class="editor-help" role="status"></p><div id="exam-paper-view" class="exam-canvas-wrap"></div></div>
@@ -118,7 +118,7 @@
               <button id="exam-clear-answer" type="button" class="exam-clear">Очистить ответ</button>
               <p id="exam-feedback" class="exam-feedback" role="status" hidden></p>
               <label class="exam-flag"><input id="exam-flag" type="checkbox"> Отметить для повторения</label>
-              <div class="exam-question-actions"><button id="exam-prev" type="button" class="button secondary">← Назад</button><button id="exam-next" type="button" class="button secondary">Дальше →</button></div>
+              <div class="exam-question-actions exam-dock"><button id="exam-prev" type="button" class="button secondary">← Назад</button><span id="exam-position"></span><button id="exam-next" type="button" class="button secondary">Далее →</button></div>
               <p class="tiny-label">ВОПРОСЫ МОДУЛЯ</p><nav id="exam-question-grid" class="exam-question-grid" aria-label="Навигация по вопросам"></nav>
               <p class="editor-help">Зелёный — ответ записан; точка — вопрос отмечен. После проверки появятся верные и неверные ответы.</p>
               <button id="exam-finish" type="button" class="button primary">Завершить и проверить</button><p id="exam-save-status" class="editor-help" role="status"></p>
