@@ -57,6 +57,7 @@
   configuration.then(() => catalogReady).then(() => renderBooks());
 
   function coverInfo(item) {
+    if (item.material && item.subject === 'mixed') return {theme:'math', title:'SAT', subtitle:'Все разделы', symbol:'Aa', description:item.description};
     if (item.subject === 'math') return { theme: 'math', title: 'SAT Math', subtitle: 'Математика', symbol: '∑', description: 'Уравнения, функции, данные и геометрия.' };
     if (/grammar/i.test(item.title)) return { theme: 'grammar', title: 'SAT Grammar', subtitle: 'Грамматика', symbol: 'Aa', description: 'Предложения, пунктуация и точность языка.' };
     return { theme: 'reading', title: 'SAT Reading', subtitle: 'Чтение', symbol: 'Aa', description: 'Смысл текста, аргументация и стратегии чтения.' };
@@ -173,6 +174,7 @@
     } else scrollToSection();
   }
   function endpoint(download = false) {
+    if (currentBook.material) return currentBook.paper_url + (download ? '&download=book.pdf' : '');
     const base = new URL(window.ACEAT_CHAT_API || './', document.baseURI);
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
     if (base.protocol !== 'https:' && !(base.protocol === 'http:' && local)) throw new Error('Недоступен адрес сервера PDF.');
@@ -240,13 +242,19 @@
     await Promise.all([catalogReady, configuration]);
     try {
       const parsed = parseRoute(route);
-      const entry = catalog.textbooks.find(item => item.id === parsed.id && item.format === 'classifi');
-      if (catalogFailed || !entry || !/^\.\/data\/books\/[a-z][a-z0-9-]{0,63}-[a-f0-9]{12}\.json$/.test(entry.book_path || '')) throw new Error('Учебник не найден. Открой его из сборника.');
+      const entry = catalog.textbooks.find(item => item.id === parsed.id && item.format === 'classifi') || await window.ACEatMaterials?.preview(parsed.id, 'book');
+      if (catalogFailed || !entry || !entry.material && !/^\.\/data\/books\/[a-z][a-z0-9-]{0,63}-[a-f0-9]{12}\.json$/.test(entry.book_path || '')) throw new Error('Учебник не найден. Открой его из сборника.');
       let book = loadedBooks.get(parsed.id);
+      if (entry.material && (!book || book.expires < Date.now())) {
+        book = await window.ACEatMaterials.load(entry);
+        validateBook(book, parsed.id);
+        book.expires = Date.now() + 3600000;
+        if (!book.preview) loadedBooks.set(parsed.id, book);
+      }
       if (!book) { const response = await fetch(entry.book_path); if (!response.ok) throw new Error('Не удалось загрузить учебник. Попробуй обновить страницу.'); book = await response.json(); validateBook(book, parsed.id); loadedBooks.set(parsed.id, book); }
       if (token !== opening || location.hash !== `#${route}`) return;
       const view = selection(book, route, structure);
-      currentBook = book; currentSource = sources.find(item => item.id === book.id);
+      currentBook = book; currentSource = entry.material ? {url:book.paper_url,pdf_pages:entry.pages,author:'ACEat',edition:'PDF'} : sources.find(item => item.id === book.id);
       get('reader-title').textContent = book.title; document.title = `ACEat — ${book.title}`;
       get('reader-cover').replaceChildren(cover(entry));
       get('reader-meta').textContent = `МАТЕРИАЛЫ ACEat / ${book.chapters.length} ПОДТЕМ${currentSource ? ` / ${currentSource.pdf_pages} СТР. В ОРИГИНАЛЕ` : ''}`;
@@ -256,7 +264,7 @@
       get('reader-status').hidden = true; get('reader-workspace').hidden = false;
       if (keepTabFocus) get(`book-tab-${view.tab}`).focus({ preventScroll: true });
       if (view.tab === 'pdf') renderPdfTab(); else if (view.chapter === null) renderTopics(view); else renderChapter(view);
-      if (view.chapter !== null && view.tab !== 'pdf') window.ACEatAccount?.trackBook(book.id, view.chapter, view.tab);
+      if (!book.preview && view.chapter !== null && view.tab !== 'pdf') window.ACEatAccount?.trackBook(book.id, view.chapter, view.tab);
       get('reader-source').textContent = `${book.source || ''}. Материалы ACEat подготовлены с помощью ИИ по темам книги. Оригинальное издание доступно во вкладке «PDF книги».`;
     } catch (error) {
       if (token !== opening) return;

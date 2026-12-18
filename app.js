@@ -49,7 +49,7 @@ function resourceCard(item, kind) {
     const count = document.createElement('span'); count.className = 'outline-badge'; count.textContent = `Глав: ${item.chapter_count}`; card.append(count);
   }
   if (item.source) { const source = document.createElement('p'); source.textContent = `Источник: ${item.source}`; card.append(source); }
-  const interactive = kind === 'pastExams' && /^[a-z][a-z0-9-]{0,63}$/.test(item.id) && /^\.\/data\/exams\/[a-z0-9-]+\.json$/.test(item.exam_path || '');
+  const interactive = kind === 'pastExams' && /^[a-z][a-z0-9-]{0,63}$/.test(item.id) && (Boolean(item.material) || /^\.\/data\/exams\/[a-z0-9-]+\.json$/.test(item.exam_path || ''));
   const url = interactive ? new URL(`#exam/${item.id}`, location.href) : item.format === 'classifi' && /^[a-z][a-z0-9-]{0,63}$/.test(item.id) ? new URL(`#book/${item.id}`, location.href) : safeResourceUrl(item.url);
   if (url) {
     const link = document.createElement('a'); link.href = url.href; link.textContent = interactive ? 'Пройти на сайте →' : kind === 'textbooks' ? 'Открыть учебник ↗' : 'Открыть вариант ↗';
@@ -59,6 +59,7 @@ function resourceCard(item, kind) {
   } else { const status = document.createElement('span'); status.className = 'outline-badge'; status.textContent = 'Материал готовится'; card.append(status); }
   if (kind === 'pastExams') {
     for (const [field, label] of [['answers_url', 'Ответы и объяснения · PDF ↗'], ['scoring_url', 'Подсчёт баллов · PDF ↗']]) {
+      if (!item[field]) continue;
       const resourceUrl = safeResourceUrl(item[field]);
       if (!resourceUrl) continue;
       const link = document.createElement('a'); link.href = resourceUrl.href; link.textContent = label;
@@ -86,6 +87,7 @@ async function loadCatalog() {
     const response = await fetch('./data/catalog.json', { cache: 'no-store' }); if (!response.ok) throw new Error(`Catalog HTTP ${response.status}`);
     const data = await response.json();
     for (const key of Object.keys(catalog)) { if (!Array.isArray(data[key]) || data[key].some(item => !item || typeof item.title !== 'string' || !item.title.trim())) throw new Error('Invalid catalog'); }
+    await window.ACEatMaterials?.extend(data);
     catalog = data;
   } catch { catalogFailed = true; }
   renderBooks();

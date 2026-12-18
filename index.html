@@ -9,14 +9,15 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="exam.css?v=steady-3">
   <link rel="stylesheet" href="library.css?v=1">
-  <link rel="stylesheet" href="account.css?v=chart-1">
+  <link rel="stylesheet" href="account.css?v=cms-1">
   <link rel="stylesheet" href="chat-history.css?v=1">
   <script src="chat-config.js?v=cloud-1" defer></script>
   <script src="auth-config.js" defer></script>
-  <script src="app.js?v=account-1" defer></script>
-  <script src="account.js?v=chart-1" defer></script>
-  <script src="library.js?v=account-1" defer></script>
-  <script src="exam.js?v=steady-3" defer></script>
+  <script src="materials.js?v=1" defer></script>
+  <script src="app.js?v=cms-1" defer></script>
+  <script src="account.js?v=cms-1" defer></script>
+  <script src="library.js?v=cms-1" defer></script>
+  <script src="exam.js?v=cms-1" defer></script>
   <script src="progress-chart.js?v=1" defer></script>
   <script src="exam-history.js?v=chart-1" defer></script>
   <script src="chat-store.js?v=1" defer></script>
@@ -158,6 +159,28 @@
           </div>
         </div>
         <div id="account-dashboard" hidden>
+          <details id="material-panel" hidden>
+            <summary>Управление материалами · Загрузить PDF</summary>
+            <form id="material-form" class="account-form">
+              <label>Материал<select name="kind"><option value="book">Учебник</option><option value="exam">Пробный экзамен</option></select></label>
+              <label>Название<input name="title" maxlength="160" required></label>
+              <label>Основной PDF · до 50 МБ<input type="file" accept="application/pdf,.pdf" name="paper" required></label>
+              <fieldset id="material-book">
+                <legend>Оглавление · номера страниц в PDF</legend>
+                <label>Предмет<select name="subject"><option value="mixed">SAT</option><option value="math">Математика</option><option value="reading">Английский</option></select></label>
+                <label>С<input type="number" min="1" name="first" required></label>
+                <label>По<input type="number" min="1" name="last" required></label>
+                <p>Нужен текстовый слой. ИИ создаст главы по оглавлению. Запросы оплачиваются по тарифу провайдера.</p>
+              </fieldset>
+              <label>Ключи и шкала · 5 страниц PDF для варианта SAT на 120 заданий в формате №9 и №10<input type="file" accept="application/pdf,.pdf" name="scoring" required></label>
+              <button class="button primary" name="submitJob">Загрузить и обработать</button>
+            </form>
+            <p id="material-status" role="status"></p>
+            <h3>История обработки</h3>
+            <p>По одному заданию каждые полчаса. <a href="https://github.com/The-Fabulous/ACEat/actions/workflows/materials.yml" target="_blank" rel="noopener">Запустить раньше в GitHub Actions ↗</a></p>
+            <button type="button" class="account-text-button" id="material-refresh">Обновить</button>
+            <div id="material-history"></div>
+          </details>
           <div class="account-user"><span id="account-avatar" class="account-avatar" aria-hidden="true"></span><div><h2 id="account-greeting"></h2><p id="account-user-email"></p></div><button id="account-signout" class="button secondary" type="button">Выйти</button></div>
           <div class="account-stats"><article><span class="tiny-label">ЦЕЛЬ ПО SAT</span><strong id="account-goal-value">1400</strong><span>баллов</span></article><article><span class="tiny-label">УЧЕБНИКОВ В РАБОТЕ</span><strong id="account-books-value">0</strong><a href="#textbooks">К библиотеке ↗</a></article><article><span class="tiny-label">ЗАВЕРШЕНО ПОПЫТОК</span><strong id="account-exams-value">0</strong><a href="#past-exams">Потренироваться ↗</a></article></div>
           <div class="account-score-summary"><article><span class="tiny-label">ТЕКУЩИЙ БАЛЛ ПО ПРОБНИКАМ</span><strong id="account-current-score">—</strong><p id="account-score-note"></p></article><article><span class="tiny-label">ДО ЦЕЛЕВОГО БАЛЛА</span><strong id="account-score-gap">—</strong><p id="account-gap-note"></p></article></div><p class="editor-help">Текущий балл — результат последней завершённой попытки. Для диапазона берём середину с округлением до десятков. Это ориентир по пробнику.</p><div class="account-sync"><p id="account-sync-status" role="status">Загружаем прогресс…</p><button id="account-refresh" class="account-text-button" type="button">Синхронизировать</button></div>

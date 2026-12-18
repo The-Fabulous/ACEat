@@ -2,6 +2,11 @@
 
 (() => {
   const sourceUrl = value => {
+    const base = globalThis.ACEAT_AUTH?.url;
+    if (base && typeof value === 'string' && value.startsWith(base + '/storage/v1/object/sign/aceat-materials/')) {
+      const path = new URL(value).pathname;
+      if (/^\/storage\/v1\/object\/sign\/aceat-materials\/[a-f0-9-]{36}\/(paper|scoring)\.pdf$/.test(path)) return value;
+    }
     try { const url = new URL(value); return url.protocol === 'https:' && url.hostname === 'satsuite.collegeboard.org' && /^\/media\/pdf\/[a-z0-9-]+\.pdf$/.test(url.pathname) ? url.href : null; } catch { return null; }
   };
   function numberValue(value) {
@@ -106,7 +111,7 @@
         const base = new URL(window.ACEAT_CHAT_API || './', document.baseURI);
         const local = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname);
         if (base.protocol !== 'https:' && !(base.protocol === 'http:' && local)) throw new Error('Unsupported source address');
-        const url = new URL(`${base.pathname.replace(/\/$/, '')}/api/papers/${exam.id}`, base);
+        const url = exam.material ? new URL(exam.paper_url) : new URL(`${base.pathname.replace(/\/$/, '')}/api/papers/${exam.id}`, base);
         pdfTask = library.getDocument({ url: url.href, disableRange: true, disableStream: true, isEvalSupported: false, useWasm: false, standardFontDataUrl: `${PDF_JS}standard_fonts/` });
       }
       const documentPdf = await pdfTask.promise;
@@ -153,6 +158,7 @@
   }
   function storageKey() { return attemptStorageKey; }
   function save() {
+    if (exam?.preview) { get('exam-save-status').textContent = 'Предпросмотр · ответы не сохраняются'; return; }
     if (!exam || storageOwner !== (window.ACEatAccount?.identity() || null)) return;
     const previousUpdated = state.updatedAt;
     state.updatedAt = new Date().toISOString();
@@ -256,7 +262,7 @@
     const review = addText(root, 'button', 'Разобрать ошибки', 'button secondary'); review.type = 'button';
     const firstWrong = result.questions.findIndex(q => !q.correct); review.disabled = firstWrong < 0;
     review.addEventListener('click', () => { selectQuestion(firstWrong); get('exam-question-title').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
-    const link = addText(root, 'a', 'Официальные объяснения ответов ↗', 'exam-source'); link.href = sourceUrl(exam.explanations_url); link.target = '_blank'; link.rel = 'noopener noreferrer';
+    const link = addText(root, 'a', exam.material ? 'Ключи и шкала ↗' : 'Официальные объяснения ответов ↗', 'exam-source'); link.href = sourceUrl(exam.explanations_url); link.target = '_blank'; link.rel = 'noopener noreferrer';
   }
   function confirmAction(title, text, label, action) {
     get('exam-confirm-title').textContent = title; get('exam-confirm-text').textContent = text;
@@ -288,9 +294,9 @@
     get('exam-title').textContent = 'Открываем вариант…'; get('exam-state').hidden = false; get('exam-state').textContent = 'Загружаем задания и ключи…'; get('exam-body').hidden = true;
     await catalogReady;
     try {
-      const entry = catalog.pastExams.find(item => item.id === id);
-      if (catalogFailed || !entry || !/^\.\/data\/exams\/[a-z0-9-]+\.json$/.test(entry.exam_path || '')) throw new Error('Вариант недоступен. Вернись к списку экзаменов и попробуй ещё раз.');
-      let data = manifests.get(id);
+      const entry = catalog.pastExams.find(item => item.id === id) || await window.ACEatMaterials?.preview(id, 'exam');
+      if (catalogFailed || !entry || !entry.material && !/^\.\/data\/exams\/[a-z0-9-]+\.json$/.test(entry.exam_path || '')) throw new Error('Вариант недоступен. Вернись к списку экзаменов и попробуй ещё раз.');
+      let data = entry.material ? validate(await window.ACEatMaterials.load(entry), id) : manifests.get(id);
       if (!data) {
         const response = await fetch(entry.exam_path, { cache: 'no-cache' });
         if (!response.ok) throw new Error('Не удалось загрузить вариант. Проверь соединение и обнови страницу.');

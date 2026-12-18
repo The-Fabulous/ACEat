@@ -273,12 +273,12 @@
     const result = await client.from('aceat_chat_messages').upsert(rows.map(row => ({ ...row, user_id: owner })), { onConflict: 'user_id,id', ignoreDuplicates: true });
     if (result.error) throw result.error;
   }
-  window.ACEatAccount = { ready, fetchScorePage, fetchResults, pushResult, open: render, identity: () => user?.id || null, examStorageKey: exam => examKey(user?.id, exam), saveExam, trackBook, fetchChatPage, pushChatMessages, isSignedIn: () => Boolean(user), isSynced: () => syncAvailable };
+  window.ACEatAccount = { materialClient: () => client, ready, fetchScorePage, fetchResults, pushResult, open: render, identity: () => user?.id || null, examStorageKey: exam => examKey(user?.id, exam), saveExam, trackBook, fetchChatPage, pushChatMessages, isSignedIn: () => Boolean(user), isSynced: () => syncAvailable };
   render(); catalogReady.then(() => { if (user) renderDashboard(); });
   (async () => {
     try {
       const module = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm');
-      client = module.createClient(window.ACEAT_AUTH.url, window.ACEAT_AUTH.publishableKey, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }, global: { fetch: (url, options = {}) => fetch(url, { ...options, signal: options.signal || AbortSignal.timeout(15000) }) } });
+      client = module.createClient(window.ACEAT_AUTH.url, window.ACEAT_AUTH.publishableKey, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }, global: { fetch: (url, options = {}) => fetch(url, { ...options, signal: options.signal || AbortSignal.timeout(String(url).includes("/storage/v1/") ? 300000 : 15000) }) } });
       let initializing = true;
       client.auth.onAuthStateChange((event, session) => { if (initializing && event === 'INITIAL_SESSION') return; setTimeout(() => sessionChanged(session, event).catch(() => syncMessage('Облачная синхронизация временно недоступна.')), 0); });
       const result = await client.auth.getSession(); initializing = false;
