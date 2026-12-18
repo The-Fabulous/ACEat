@@ -10,6 +10,10 @@ import re
 
 import pymupdf
 import requests
+if __package__:
+    from .question_regions import regions
+else:
+    from question_regions import regions
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".local" / "exam-sources"
@@ -102,7 +106,8 @@ def prepare(number):
                 "id": f"{section}-{index % 2 + 1}", "section": section,
                 "title": f"{title} · Модуль {index % 2 + 1}",
                 "questions": [
-                    {"number": q, "page": pages[q], "type": "choice" if len(key) == 1 and key[0] in "ABCD" else "number", "answers": key}
+                    {"number": q, "page": pages[q], "type": "choice" if len(key) == 1 and key[0] in "ABCD" else "number", "answers": key,
+                     "regions": regions(paper, pages[q], q, len(key) == 1 and key[0] in "ABCD")}
                     for q, key in enumerate(answers, 1)
                 ],
             })

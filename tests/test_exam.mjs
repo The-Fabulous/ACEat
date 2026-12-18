@@ -13,6 +13,15 @@ for (const exam of exams) {
   test(`${exam.id}: 120 questions, complete page map and official score tables`, () => {
     engine.validate(exam, exam.id);
     assert.equal(engine.questions(exam).length, 120);
+    for (const q of engine.questions(exam)) {
+      assert.equal(q.regions.prompt[0][0], q.page);
+      assert.equal(q.regions.choices.length, q.type === 'choice' ? 4 : 0);
+    }
+    if (exam.id.endsWith('10')) {
+      const graph = exam.modules[2].questions[3].regions;
+      assert.equal(graph.prompt[0][0], 36);
+      assert.deepEqual(graph.choices.map(box => box[0]), [37, 37, 37, 37]);
+    }
     assert.equal(exam.modules.map(m => m.questions.length).join(','), '33,33,27,27');
     assert.equal(exam.modules[0].questions[0].page, 4);
     assert.equal(exam.modules[1].questions[0].page, 18);

@@ -30,6 +30,8 @@
       if (!module || !/^[a-z0-9-]+$/.test(module.id) || ids.has(module.id) || !['reading', 'math'].includes(module.section) || typeof module.title !== 'string' || !Array.isArray(module.questions) || !module.questions.length || module.questions.length > 100) throw new Error('Повреждены данные модуля.');
       ids.add(module.id);
       module.questions.forEach((q, index) => {
+        const validBox = box => Array.isArray(box) && box.length === 5 && box.every(Number.isInteger) && box[0] >= 1 && box[0] <= exam.page_count && box[1] >= 0 && box[2] >= 0 && box[1] < box[3] && box[2] < box[4] && box[3] <= 612 && box[4] <= 792;
+        if (!Array.isArray(q?.regions?.prompt) || !q.regions.prompt.length || !Array.isArray(q.regions.choices) || q.regions.choices.length !== (q.type === 'choice' ? 4 : 0) || ![...q.regions.prompt, ...q.regions.choices].every(validBox)) throw new Error('Повреждена разметка вопроса.');
         if (!q || q.number !== index + 1 || !Number.isInteger(q.page) || q.page < 1 || q.page > exam.page_count || !['choice', 'number'].includes(q.type) || !Array.isArray(q.answers) || !q.answers.length || q.answers.length > 8 || q.answers.some(answer => typeof answer !== 'string' || !validAnswer(q, answer)) || (q.type === 'choice' && q.answers.length !== 1)) throw new Error('Повреждены данные вопроса.');
       });
     }
@@ -72,20 +74,24 @@
 
   const get = id => document.getElementById(id);
   const manifests = new Map();
-  let exam, state, list, page, generation = 0, confirmation, storageOwner, attemptStorageKey;
-  let pdfLibrary, pdfTask, renderTask, renderGeneration = 0, zoom = 1;
+  let exam, state, list, generation = 0, confirmation, storageOwner, attemptStorageKey;
+  let pdfLibrary, pdfTask, renderTask, renderGeneration = 0, cachedPage;
   const PDF_JS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/';
   function releasePaper() {
     renderGeneration += 1;
     renderTask?.cancel(); renderTask = null;
     if (pdfTask) pdfTask.destroy().catch(() => {});
     pdfTask = null;
-    get('exam-paper').width = 0; get('exam-paper').height = 0;
+    cachedPage = null; get('exam-paper-view').replaceChildren();
   }
-  async function renderPage(value) {
+  async function renderPage(question) {
     const token = ++renderGeneration;
     renderTask?.cancel(); renderTask = null;
-    get('exam-paper-status').textContent = 'Открываем страницу заданий…';
+    const view = get('exam-paper-view');
+    view.replaceChildren();
+    get('exam-paper-status').textContent = 'Загружаем задание…';
+    get('exam-page-number').textContent = 'Задание ' + (state.index + 1) + ' из ' + list.length;
+    const labels = [...get('exam-choices').querySelectorAll('label')];
     try {
       if (!pdfLibrary) pdfLibrary = import(`${PDF_JS}build/pdf.min.mjs`).then(library => {
         library.GlobalWorkerOptions.workerSrc = `${PDF_JS}build/pdf.worker.min.mjs`;
@@ -101,20 +107,36 @@
         pdfTask = library.getDocument({ url: url.href, disableRange: true, disableStream: true, isEvalSupported: false, useWasm: false, standardFontDataUrl: `${PDF_JS}standard_fonts/` });
       }
       const documentPdf = await pdfTask.promise;
-      const documentPage = await documentPdf.getPage(value);
-      if (token !== renderGeneration || !exam) return;
-      const canvas = get('exam-paper');
-      const width = Math.max(280, get('exam-paper-view').clientWidth - 2) * zoom;
-      const viewport = documentPage.getViewport({ scale: width / documentPage.getViewport({ scale: 1 }).width });
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(viewport.width * ratio); canvas.height = Math.floor(viewport.height * ratio);
-      canvas.style.width = `${Math.floor(viewport.width)}px`; canvas.style.height = `${Math.floor(viewport.height)}px`;
-      canvas.setAttribute('aria-label', `Страница ${value} оригинальных заданий ${exam.title}`);
-      renderTask = documentPage.render({ canvas, canvasContext: canvas.getContext('2d'), viewport, transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0] });
-      await renderTask.promise;
-      if (token !== renderGeneration) return;
+      const { prompt, choices } = question.regions;
+      const scale = 3;
+      for (const number of new Set([...prompt, ...choices].map(box => box[0]))) {
+        if (token !== renderGeneration) return;
+        if (cachedPage?.number !== number) {
+          const sheet = await documentPdf.getPage(number);
+          if (token !== renderGeneration) return;
+          const viewport = sheet.getViewport({ scale });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+          renderTask = sheet.render({ canvas, canvasContext: canvas.getContext('2d'), viewport });
+          await renderTask.promise;
+          if (token !== renderGeneration) return;
+          cachedPage = { number, canvas };
+        }
+        function crop([, left, top, right, bottom], description) {
+          const part = document.createElement('canvas');
+          part.width = (right - left) * scale; part.height = (bottom - top) * scale;
+          part.getContext('2d').drawImage(cachedPage.canvas, left * scale, top * scale, part.width, part.height, 0, 0, part.width, part.height);
+          part.setAttribute('role', 'img'); part.setAttribute('aria-label', description);
+          return part;
+        }
+        for (const box of prompt) if (box[0] === number) view.append(crop(box, 'Условие задания ' + question.number));
+        choices.forEach((box, i) => {
+          if (box[0] !== number) return;
+          const label = labels[i];
+          label.replaceChildren(label.querySelector('input'), crop(box, 'Вариант ' + 'ABCD'[i]));
+        });
+      }
       get('exam-paper-status').textContent = '';
-      get('exam-paper-view').scrollTop = 0;
     } catch (error) {
       if (token === renderGeneration && error.name !== 'RenderingCancelledException') {
         console.warn('SAT page viewer:', error.message);
@@ -135,16 +157,6 @@
     catch { get('exam-save-status').textContent = 'Браузер блокирует сохранение. Прогресс доступен до закрытия страницы.'; }
     window.ACEatAccount?.saveExam(exam, state);
     if (state.submitted) window.ACEatResults?.capture(exam, state, storageOwner);
-  }
-  function setPage(next) {
-    const value = Math.min(exam.page_count, Math.max(1, next));
-    if (page !== value) {
-      page = value;
-      renderPage(page);
-    }
-    get('exam-page-number').textContent = `Страница ${page} / ${exam.page_count}`;
-    get('exam-page-prev').disabled = page === 1;
-    get('exam-page-next').disabled = page === exam.page_count;
   }
   function renderNavigation() {
     const question = list[state.index];
@@ -195,7 +207,7 @@
       feedback.dataset.correct = String(correct);
       feedback.textContent = `${correct ? 'Верно' : validAnswer(question, value) ? 'Неверно' : 'Без ответа'}. Твой ответ: ${value || '—'}. Правильный ответ: ${question.answers.join(' или ')}.`;
     }
-    setPage(question.page);
+    renderPage(question);
     renderNavigation();
   }
   function recordAnswer(value) {
@@ -210,7 +222,11 @@
     }
     save(); renderNavigation();
   }
-  function selectQuestion(index) { state.index = index; save(); renderQuestion(); }
+  function selectQuestion(index) {
+    if (!exam || index < 0 || index >= list.length) return;
+    state.index = index; save(); renderQuestion();
+    get('exam-body').scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
   const rangeText = range => range[0] === range[1] ? String(range[0]) : `${range[0]}–${range[1]}`;
   function renderResult() {
     const root = get('exam-result'); root.hidden = !state.submitted; root.replaceChildren();
@@ -246,26 +262,18 @@
   get('exam-clear-answer').addEventListener('click', () => { recordAnswer(''); renderQuestion(); });
   get('exam-prev').addEventListener('click', () => selectQuestion(state.index - 1));
   get('exam-next').addEventListener('click', () => selectQuestion(state.index + 1));
-  get('exam-page-prev').addEventListener('click', () => setPage(page - 1));
-  get('exam-page-next').addEventListener('click', () => setPage(page + 1));
-  get('exam-zoom').addEventListener('click', () => {
-    zoom = zoom === 1 ? 1.5 : 1;
-    get('exam-zoom').textContent = zoom === 1 ? '150%' : '100%';
-    get('exam-zoom').setAttribute('aria-label', zoom === 1 ? 'Увеличить страницу' : 'Вписать страницу по ширине');
-    renderPage(page);
-  });
   get('exam-finish').addEventListener('click', () => {
     const unanswered = grade(exam, state.answers).unanswered;
     confirmAction('Завершить попытку?', unanswered ? `Без ответа осталось ${unanswered} вопросов. Можно вернуться к ним или проверить текущие ответы.` : 'Все ответы записаны. Проверить результат?', 'Проверить ответы', () => { state.submitted = true; state.submittedAt = new Date().toISOString(); save(); renderQuestion(); renderResult(); get('exam-result').scrollIntoView({ behavior: 'smooth' }); });
   });
   get('exam-restart').addEventListener('click', () => confirmAction('Начать заново?', 'Начнётся новая попытка. Завершённый результат останется в истории кабинета.', 'Начать заново', () => { if (state.submitted) window.ACEatResults?.capture(exam, state, storageOwner); state = restore(exam, null); save(); renderResult(); renderQuestion(); }));
   function leave() {
-    generation += 1; exam = null; page = null; confirmation = null;
+    generation += 1; exam = null; confirmation = null;
     releasePaper(); get('exam-confirm').close();
   }
   async function open(id) {
     const token = ++generation;
-    exam = null; page = null; releasePaper();
+    exam = null; releasePaper();
     get('exam-title').textContent = 'Открываем вариант…'; get('exam-state').hidden = false; get('exam-state').textContent = 'Загружаем задания и ключи…'; get('exam-body').hidden = true;
     await catalogReady;
     try {

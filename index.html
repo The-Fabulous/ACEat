@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f7f7f0">
   <title>ACEat — пространство подготовки к SAT</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="exam.css?v=1">
+  <link rel="stylesheet" href="exam.css?v=single-1">
   <link rel="stylesheet" href="library.css?v=1">
   <link rel="stylesheet" href="account.css?v=chart-1">
   <link rel="stylesheet" href="chat-history.css?v=1">
@@ -16,7 +16,7 @@
   <script src="app.js?v=account-1" defer></script>
   <script src="account.js?v=chart-1" defer></script>
   <script src="library.js?v=account-1" defer></script>
-  <script src="exam.js?v=attempts-1" defer></script>
+  <script src="exam.js?v=single-1" defer></script>
   <script src="progress-chart.js?v=1" defer></script>
   <script src="exam-history.js?v=chart-1" defer></script>
   <script src="chat-store.js?v=1" defer></script>
@@ -103,14 +103,14 @@
       </section>
       <section class="page" id="page-exam" data-page="exam" aria-labelledby="exam-title" hidden>
         <div class="page-kicker"><a href="#past-exams">← К вариантам</a><span>ПРАКТИКА В ТВОЁМ ТЕМПЕ</span></div>
-        <div class="module-heading"><div><p class="eyebrow">ПРОХОДИ ПРЯМО ЗДЕСЬ</p><h1 id="exam-title">Практика SAT</h1><p class="page-description">Оригинальные задания College Board, ответы и проверка результата — в одной вкладке. Неадаптивный бумажный вариант, 120 вопросов.</p></div></div>
+        <div class="module-heading"><div><p class="eyebrow">ПРОХОДИ ПРЯМО ЗДЕСЬ</p><h1 id="exam-title">Практика SAT</h1><p class="page-description">120 заданий College Board. Выбери ответ или введи число и нажми «Дальше».</p></div></div>
         <p id="exam-state" role="status">Загружаем вариант…</p>
         <div id="exam-body" hidden>
           <section id="exam-result" class="exam-result" aria-label="Результат попытки" aria-live="polite" hidden></section>
           <div class="exam-toolbar"><label for="exam-module" class="sr-only">Раздел и модуль</label><select id="exam-module"></select><span id="exam-progress" role="status"></span><button id="exam-restart" type="button" class="text-button">Начать заново</button></div>
           <progress id="exam-progress-bar" class="exam-progress-bar" value="0" max="120" aria-label="Количество записанных ответов"></progress>
           <div class="exam-layout">
-            <div class="exam-paper-panel"><div class="exam-paper-toolbar"><button id="exam-page-prev" type="button" aria-label="Предыдущая страница оригинала">←</button><span id="exam-page-number"></span><button id="exam-page-next" type="button" aria-label="Следующая страница оригинала">→</button><button id="exam-zoom" type="button" aria-label="Увеличить страницу">150%</button><a id="exam-original" target="_blank" rel="noopener noreferrer">Оригинал ↗</a></div><p id="exam-paper-status" class="editor-help" role="status"></p><div id="exam-paper-view" class="exam-canvas-wrap"><canvas id="exam-paper" role="img" aria-label="Страница оригинальных заданий College Board"></canvas></div><p class="editor-help">При выборе вопроса откроется его страница. На ней может быть несколько заданий: ориентируйся на номер. Кнопка 150% увеличивает текст и рисунки.</p></div>
+            <div class="exam-paper-panel"><div class="exam-paper-toolbar"><strong id="exam-page-number"></strong><a id="exam-original" target="_blank" rel="noopener noreferrer">Оригинал PDF ↗</a></div><p id="exam-paper-status" class="editor-help" role="status"></p><div id="exam-paper-view" class="exam-canvas-wrap"></div></div>
             <aside class="exam-answer-panel" aria-label="Ответы на вопросы">
               <p id="exam-module-title" class="tiny-label"></p><h2 id="exam-question-title"></h2>
               <fieldset id="exam-choices" class="exam-choices"><legend>Выбери ответ</legend></fieldset>
